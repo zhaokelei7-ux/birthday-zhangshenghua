@@ -20,11 +20,43 @@ const UNLIT = { outer: '#6b4a2a', middle: '#5e3f22', center: '#52361d' };
 const UNLIT_DARK = { outer: '#5c3f23', middle: '#52351c', center: '#472d17' };
 const LIT = { outer: '#f5c542', middle: '#ffd76a', center: '#ffe9a8' };
 
+let cacheLayout = null;
+let backgroundLayer = null;
+let cakeMask = null;
+
 export function drawScene(ctx, layout, litSet) {
+  ensureCache(layout);
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, SCENE.width, SCENE.height);
-  drawBackground(ctx);
+  ctx.drawImage(backgroundLayer, 0, 0);
   drawCake(ctx, layout, litSet);
+}
+
+function ensureCache(layout) {
+  if (cacheLayout === layout && backgroundLayer && cakeMask) return;
+
+  cacheLayout = layout;
+  backgroundLayer = document.createElement('canvas');
+  backgroundLayer.width = SCENE.width;
+  backgroundLayer.height = SCENE.height;
+  const background = backgroundLayer.getContext('2d');
+  background.imageSmoothingEnabled = false;
+  drawBackground(background);
+
+  const size = CAKE.outerRadius * 2 + 1;
+  const left = CAKE.cx - CAKE.outerRadius;
+  const top = CAKE.cy - CAKE.outerRadius;
+  const mask = new Uint8Array(size * size);
+  const entryIndex = new Map(layout.map((entry, index) => [entry, index + 1]));
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const entry = hitTest(layout, left + x + 0.5, top + y + 0.5);
+      if (entry) mask[y * size + x] = entryIndex.get(entry) ?? 0;
+    }
+  }
+
+  cakeMask = { data: mask, size, left, top };
 }
 
 export function drawEffects(ctx, layout, litSet, timeMs, focusName = null) {
@@ -63,6 +95,13 @@ export function drawEffects(ctx, layout, litSet, timeMs, focusName = null) {
     const entry = layout.find((person) => person.name === focusName);
     if (entry) drawFocus(ctx, entry, timeMs);
   }
+}
+
+export function drawReducedEffects(ctx, layout, focusName = null) {
+  ctx.clearRect(0, 0, SCENE.width, SCENE.height);
+  if (!focusName) return;
+  const entry = layout.find((person) => person.name === focusName);
+  if (entry) drawFocus(ctx, entry, 0);
 }
 
 function drawFocus(ctx, entry, timeMs) {
@@ -112,26 +151,48 @@ function drawTable(ctx) {
 }
 
 function fillCake(ctx, layout, litSet) {
+  if (!cakeMask || cacheLayout !== layout) ensureCache(layout);
+  const { data, size, left, top } = cakeMask;
   const inner = CAKE.centerRadius;
   const middle = CAKE.middleOuter;
   const outer = CAKE.outerRadius;
 
-  for (let y = CAKE.cy - outer; y < CAKE.cy + outer; y += 1) {
-    for (let x = CAKE.cx - outer; x < CAKE.cx + outer; x += 1) {
-      const entry = hitTest(layout, x + 0.5, y + 0.5);
-      if (!entry) continue;
+  for (let y = 0; y < size; y += 1) {
+    const row = y * size;
+    let runStart = 0;
+    let runColor = null;
 
-      const lit = isLit(litSet, entry.name);
-      const ringName = entry.ring;
-      let color = lit ? LIT[ringName] : UNLIT[ringName];
-      if (!lit && ((x * 3 + y * 5 + entry.index * 7) % 11 === 0)) {
-        color = UNLIT_DARK[ringName];
+    for (let x = 0; x < size; x += 1) {
+      const code = data[row + x];
+      let color = null;
+
+      if (code) {
+        const entry = layout[code - 1];
+        const lit = isLit(litSet, entry.name);
+        const ringName = entry.ring;
+        const px = left + x;
+        const py = top + y;
+        color = lit ? LIT[ringName] : UNLIT[ringName];
+        if (!lit && ((px * 3 + py * 5 + entry.index * 7) % 11 === 0)) {
+          color = UNLIT_DARK[ringName];
+        } else if (lit && ((px * 5 + py * 3) % 29 === 0)) {
+          color = PALETTE.goldLight;
+        }
       }
-      if (lit && ((x * 5 + y * 3) % 29 === 0)) {
-        color = PALETTE.goldLight;
+
+      if (color !== runColor) {
+        if (runColor !== null) {
+          ctx.fillStyle = runColor;
+          ctx.fillRect(left + runStart, top + y, x - runStart, 1);
+        }
+        runStart = x;
+        runColor = color;
       }
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, 1, 1);
+    }
+
+    if (runColor !== null) {
+      ctx.fillStyle = runColor;
+      ctx.fillRect(left + runStart, top + y, size - runStart, 1);
     }
   }
 

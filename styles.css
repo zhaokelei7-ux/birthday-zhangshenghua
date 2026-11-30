@@ -368,7 +368,11 @@ main {
 .finale-content {
   position: relative;
   z-index: 1;
-  padding: 24px;
+  width: min(92vw, 560px);
+  padding: 22px 24px 24px;
+  border: 3px solid var(--gold-shadow);
+  background: rgba(10, 7, 5, 0.82);
+  box-shadow: 6px 6px 0 #0b0705;
   text-align: center;
 }
 
@@ -378,6 +382,7 @@ main {
   font-family: var(--font-pixel);
   font-size: 12px;
   letter-spacing: 0.2em;
+  text-shadow: 1px 1px 0 #000;
 }
 
 .finale-content h2 {
@@ -396,6 +401,7 @@ main {
   font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.8;
+  text-shadow: 1px 1px 0 #000;
 }
 
 .finale-actions {
@@ -427,6 +433,7 @@ noscript {
   .pixel-btn { padding: 7px 8px; font-size: 11px; }
   .hint { margin-top: 8px; font-size: 11px; }
   .legend { gap: 5px 10px; font-size: 11px; }
+  .finale-content { padding: 18px 14px 20px; }
   .finale-content h2 { font-size: 24px; }
   .finale-sub { font-size: 14px; }
 }

@@ -6,7 +6,7 @@ import {
 } from './state.js';
 import { loadLit, saveLit, clearLit } from './storage.js';
 import { createPlayer } from './audio.js';
-import { drawScene, drawEffects } from './scene.js';
+import { drawScene, drawEffects, drawReducedEffects } from './scene.js';
 import { startCoinFinale } from './finale.js';
 
 const els = {
@@ -105,19 +105,25 @@ async function init() {
   }
 }
 
+function refreshEffects() {
+  if (reducedMotion) drawReducedEffects(fxCtx, layout, focusName);
+}
+
 function startEffects() {
+  if (reducedMotion) {
+    drawReducedEffects(fxCtx, layout, focusName);
+    return;
+  }
+
   const tick = (now) => {
     if (now - lastFrame >= 50) {
       lastFrame = now;
-      drawEffects(fxCtx, layout, new Set(state.lit), now, focusName);
+      if (els.finale.hidden) {
+        drawEffects(fxCtx, layout, new Set(state.lit), now, focusName);
+      }
     }
     requestAnimationFrame(tick);
   };
-
-  if (reducedMotion) {
-    drawEffects(fxCtx, layout, new Set(state.lit), performance.now(), focusName);
-    return;
-  }
   requestAnimationFrame(tick);
 }
 
@@ -182,7 +188,8 @@ function handleSlice(name) {
 
 function afterLit(entry, newlyLit) {
   saveLit(getStorage(), state.lit);
-  drawScene(baseCtx, layout, new Set(state.lit));
+  if (newlyLit) drawScene(baseCtx, layout, new Set(state.lit));
+  refreshEffects();
   render();
 
   if (newlyLit && isComplete(state)) {
@@ -232,7 +239,6 @@ function closeCard({ stopAudio = true } = {}) {
   if (stopAudio && state.status === 'playing') {
     player.stop();
     state = cancelPlayback(state);
-    drawScene(baseCtx, layout, new Set(state.lit));
     render();
   }
   els.card.hidden = true;
@@ -319,9 +325,13 @@ function renderRoster() {
         event.preventDefault();
         handleSlice(entry.name);
       });
-      button.addEventListener('focus', () => { focusName = entry.name; });
+      button.addEventListener('focus', () => {
+        focusName = entry.name;
+        refreshEffects();
+      });
       button.addEventListener('blur', () => {
         if (focusName === entry.name) focusName = null;
+        refreshEffects();
       });
       item.append(button);
       list.append(item);
@@ -357,6 +367,7 @@ function showFinale() {
     finaleReturnFocus = document.activeElement;
     els.finale.hidden = false;
     els.finale.setAttribute('aria-hidden', 'false');
+    refreshEffects();
     els.finaleClose.focus({ preventScroll: true });
   }
   stopFinale = startCoinFinale(els.finaleCanvas, { reducedMotion });
@@ -369,6 +380,7 @@ function hideFinale() {
   }
   els.finale.hidden = true;
   els.finale.setAttribute('aria-hidden', 'true');
+  refreshEffects();
   if (finaleReturnFocus && document.contains(finaleReturnFocus)) {
     finaleReturnFocus.focus({ preventScroll: true });
   }
@@ -384,6 +396,7 @@ function resetProgress() {
   hideFinale();
   els.finaleReplay.hidden = true;
   drawScene(baseCtx, layout, new Set(state.lit));
+  refreshEffects();
   render();
 }
 
