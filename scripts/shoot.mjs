@@ -89,6 +89,11 @@ const cdp = client(target.webSocketDebuggerUrl);
 await cdp.send('Page.enable');
 await cdp.send('Runtime.enable');
 
+cdp.send('Runtime.evaluate', { expression: '1' });
+await cdp.send('Page.navigate', { url: BASE });
+await wait(1200);
+await cdp.send('Runtime.evaluate', { expression: 'localStorage.clear()' });
+
 await capture(cdp, { width: 1280, height: 900, mobile: false, file: 'desktop.png' });
 await capture(cdp, { width: 390, height: 844, mobile: true, file: 'mobile.png' });
 await capture(cdp, {
@@ -111,6 +116,27 @@ await capture(cdp, {
   mobile: false,
   file: 'lit.png',
   setup: LIT_SETUP,
+});
+await capture(cdp, {
+  width: 1280,
+  height: 900,
+  mobile: false,
+  file: 'desktop-card.png',
+  setup: `document.querySelector('#roster button[data-name="宋书涵"]').click()`,
+});
+await capture(cdp, {
+  width: 390,
+  height: 844,
+  mobile: true,
+  file: 'mobile-card.png',
+  setup: `document.querySelector('#roster button[data-name="宋书涵"]').click()`,
+});
+await capture(cdp, {
+  width: 390,
+  height: 844,
+  mobile: true,
+  file: 'after-click.png',
+  setup: `document.querySelector('#roster button[data-name="卢冲"]').click(); document.querySelector('#card-close').click()`,
 });
 
 cdp.close();

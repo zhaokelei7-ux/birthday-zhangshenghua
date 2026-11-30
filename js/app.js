@@ -1,25 +1,347 @@
-import { buildLayout } from './geometry.js';
-import { drawScene } from './scene.js';
+import { SCENE, TEAM_ORDER, buildLayout } from './geometry.js';
+import { hitTest } from './hit.js';
+import {
+  TOTAL, createState, beginPlayback, completePlayback, cancelPlayback,
+  isLit, countLit, isComplete, filterKnown,
+} from './state.js';
+import { loadLit, saveLit, clearLit } from './storage.js';
+import { createPlayer } from './audio.js';
+import { drawScene, drawEffects } from './scene.js';
+
+const els = {
+  sceneWrap: document.querySelector('.scene-wrap'),
+  base: document.querySelector('#scene-base'),
+  fx: document.querySelector('#scene-fx'),
+  progress: document.querySelector('#progress-count'),
+  hint: document.querySelector('#hint'),
+  reset: document.querySelector('#reset-btn'),
+  roster: document.querySelector('#roster'),
+  card: document.querySelector('#card'),
+  cardClose: document.querySelector('#card-close'),
+  cardKicker: document.querySelector('#card-kicker'),
+  cardTitle: document.querySelector('#card-title'),
+  cardBlessing: document.querySelector('#card-blessing'),
+  cardStatus: document.querySelector('#card-status'),
+  cardReplay: document.querySelector('#card-replay'),
+  finale: document.querySelector('#finale'),
+  finaleClose: document.querySelector('#finale-close'),
+  finaleAgain: document.querySelector('#finale-again'),
+  finaleReplay: document.querySelector('#finale-replay'),
+};
+
+const GROUP_LABEL = { classmate: '同学', volunteer: '志工', teacher: '班主任' };
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let layout = [];
+let manifest = {};
+let state = createState();
+let player = null;
+let baseCtx = null;
+let fxCtx = null;
+let focusName = null;
+let activeName = null;
+let lastFocus = null;
+let finaleReturnFocus = null;
+let lastFrame = 0;
+
+function getStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 async function init() {
   try {
-    await Promise.all([
+    await Promise.allSettled([
       document.fonts.load('12px Zpix'),
       document.fonts.load('24px Zpix'),
     ]);
-    const response = await fetch('./data/people.json');
-    if (!response.ok) throw new Error(`people.json ${response.status}`);
-    const people = await response.json();
-    const layout = buildLayout(people);
 
-    const canvas = document.querySelector('#scene-base');
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    drawScene(ctx, layout, new Set());
+    const [peopleResponse, manifestResponse] = await Promise.all([
+      fetch('./data/people.json'),
+      fetch('./data/audio-manifest.json').catch(() => null),
+    ]);
+    if (!peopleResponse.ok) throw new Error(`people.json ${peopleResponse.status}`);
+    const people = await peopleResponse.json();
+
+    if (manifestResponse && manifestResponse.ok) {
+      try {
+        manifest = await manifestResponse.json();
+      } catch {
+        manifest = {};
+      }
+    }
+
+    layout = buildLayout(people);
+    const knownNames = people.map((person) => person.name);
+    state = createState({
+      lit: filterKnown(loadLit(getStorage()), knownNames),
+    });
+
+    player = createPlayer({
+      onEnded: handleAudioEnded,
+      onError: handleAudioError,
+    });
+
+    baseCtx = els.base.getContext('2d');
+    fxCtx = els.fx.getContext('2d');
+    baseCtx.imageSmoothingEnabled = false;
+    fxCtx.imageSmoothingEnabled = false;
+
+    drawScene(baseCtx, layout, new Set(state.lit));
+    renderRoster();
+    bindEvents();
+    render();
+    startEffects();
   } catch (error) {
     console.error('[birthday] 初始化失败', error);
-    document.querySelector('#hint').textContent = '页面加载失败，请刷新重试。';
+    els.hint.textContent = '页面加载失败，请刷新重试；如果仍然失败，请联系制作人。';
+    els.base.getContext('2d').clearRect(0, 0, SCENE.width, SCENE.height);
   }
+}
+
+function startEffects() {
+  const tick = (now) => {
+    if (now - lastFrame >= 50) {
+      lastFrame = now;
+      drawEffects(fxCtx, layout, new Set(state.lit), now, focusName);
+    }
+    requestAnimationFrame(tick);
+  };
+
+  if (reducedMotion) {
+    drawEffects(fxCtx, layout, new Set(state.lit), performance.now(), focusName);
+    return;
+  }
+  requestAnimationFrame(tick);
+}
+
+function bindEvents() {
+  els.sceneWrap.addEventListener('click', (event) => {
+    const rect = els.sceneWrap.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * SCENE.width;
+    const y = ((event.clientY - rect.top) / rect.height) * SCENE.height;
+    const entry = hitTest(layout, x, y);
+    if (entry) handleSlice(entry.name);
+  });
+
+  els.cardClose.addEventListener('click', () => closeCard());
+  els.card.addEventListener('click', (event) => {
+    if (event.target === els.card) closeCard();
+  });
+  els.cardReplay.addEventListener('click', replay);
+  els.reset.addEventListener('click', resetProgress);
+  els.finaleClose.addEventListener('click', hideFinale);
+  els.finaleAgain.addEventListener('click', showFinale);
+  els.finaleReplay.addEventListener('click', showFinale);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!els.finale.hidden) {
+      hideFinale();
+    } else if (!els.card.hidden) {
+      closeCard();
+    }
+  });
+}
+
+function handleSlice(name) {
+  if (state.status === 'playing') return;
+  const entry = layout.find((person) => person.name === name);
+  if (!entry) return;
+
+  lastFocus = document.activeElement;
+
+  if (isLit(state, name)) {
+    openCard(entry, 'blessing');
+    return;
+  }
+
+  const started = beginPlayback(state, name);
+  if (!started) return;
+  state = started;
+
+  const audio = manifest[name];
+  if (!audio) {
+    state = completePlayback(state, name, { missingAudio: true });
+    afterLit(entry, true);
+    return;
+  }
+
+  openCard(entry, 'playing');
+  player.play(audio.file, { durationHint: audio.duration });
+  render();
+}
+
+function afterLit(entry, newlyLit) {
+  saveLit(getStorage(), state.lit);
+  drawScene(baseCtx, layout, new Set(state.lit));
+  render();
+
+  if (newlyLit && isComplete(state)) {
+    closeCard({ stopAudio: false });
+    showFinale();
+    return;
+  }
+
+  openCard(entry, 'blessing');
+}
+
+function handleAudioEnded() {
+  const name = state.playingName;
+  if (!name) return;
+  const entry = layout.find((person) => person.name === name);
+  if (!entry) return;
+  const newlyLit = !isLit(state, name);
+  state = completePlayback(state, name);
+  afterLit(entry, newlyLit);
+}
+
+function handleAudioError() {
+  const name = state.playingName;
+  if (!name) return;
+  const entry = layout.find((person) => person.name === name);
+  if (!entry) return;
+  const newlyLit = !isLit(state, name);
+  state = completePlayback(state, name, { missingAudio: true });
+  afterLit(entry, newlyLit);
+}
+
+function openCard(entry, view) {
+  activeName = entry.name;
+  const groupName = entry.group === 'classmate' ? entry.team : GROUP_LABEL[entry.group];
+  els.card.hidden = false;
+  els.cardKicker.textContent = view === 'playing' ? '正在收听' : '来自';
+  els.cardTitle.textContent = view === 'playing' ? entry.name : `${entry.name} · ${groupName}`;
+  els.cardBlessing.textContent = view === 'playing'
+    ? '请听 TA 对你说的话…'
+    : entry.blessing;
+  els.cardStatus.textContent = view === 'playing' ? '正在播放…' : '这份祝福已点亮';
+  els.cardReplay.hidden = view !== 'blessing' || !manifest[entry.name];
+  els.cardClose.focus({ preventScroll: true });
+}
+
+function closeCard({ stopAudio = true } = {}) {
+  if (stopAudio && state.status === 'playing') {
+    player.stop();
+    state = cancelPlayback(state);
+    drawScene(baseCtx, layout, new Set(state.lit));
+    render();
+  }
+  els.card.hidden = true;
+  activeName = null;
+  if (lastFocus && document.contains(lastFocus)) {
+    lastFocus.focus({ preventScroll: true });
+  }
+  lastFocus = null;
+}
+
+function replay() {
+  const name = activeName;
+  if (!name || state.status === 'playing') return;
+  const entry = layout.find((person) => person.name === name);
+  const audio = manifest[name];
+  if (!entry || !audio) return;
+
+  const started = beginPlayback(state, name);
+  if (!started) return;
+  state = started;
+  openCard(entry, 'playing');
+  player.play(audio.file, { durationHint: audio.duration });
+  render();
+}
+
+function render() {
+  const count = countLit(state);
+  els.progress.textContent = String(count);
+
+  if (count >= TOTAL) {
+    els.hint.textContent = '28 份祝福，全部点亮。';
+  } else if (count === 0) {
+    els.hint.textContent = '点一点金蛋糕，收下 TA 的祝福';
+  } else {
+    els.hint.textContent = `已有 ${count} 份祝福被点亮，继续点暗色的蛋糕吧`;
+  }
+
+  els.finaleReplay.hidden = !isComplete(state);
+
+  for (const button of els.roster.querySelectorAll('button[data-name]')) {
+    const name = button.dataset.name;
+    const lit = isLit(state, name);
+    const entry = layout.find((person) => person.name === name);
+    const group = entry.group === 'classmate' ? entry.team : GROUP_LABEL[entry.group];
+    button.setAttribute('aria-pressed', lit ? 'true' : 'false');
+    button.setAttribute(
+      'aria-label',
+      `${name}，${group}，${lit ? '已点亮，点击查看祝福' : '未点亮，点击查看祝福'}`,
+    );
+  }
+}
+
+function renderRoster() {
+  const groups = new Map();
+  for (const entry of layout) {
+    if (!groups.has(entry.team)) groups.set(entry.team, []);
+    groups.get(entry.team).push(entry);
+  }
+
+  els.roster.replaceChildren();
+  for (const team of [...TEAM_ORDER, '志工团', '班主任']) {
+    const members = groups.get(team);
+    if (!members) continue;
+
+    const section = document.createElement('div');
+    section.className = 'roster-group';
+    const heading = document.createElement('h3');
+    heading.className = 'roster-team';
+    heading.textContent = team;
+    const list = document.createElement('ul');
+    list.className = 'roster-list';
+
+    for (const entry of members) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'roster-btn';
+      button.dataset.name = entry.name;
+      button.textContent = entry.name;
+      button.addEventListener('click', () => handleSlice(entry.name));
+      item.append(button);
+      list.append(item);
+    }
+
+    section.append(heading, list);
+    els.roster.append(section);
+  }
+}
+
+function showFinale() {
+  if (!els.finale.hidden) return;
+  finaleReturnFocus = document.activeElement;
+  els.finale.hidden = false;
+  els.finaleClose.focus({ preventScroll: true });
+}
+
+function hideFinale() {
+  els.finale.hidden = true;
+  if (finaleReturnFocus && document.contains(finaleReturnFocus)) {
+    finaleReturnFocus.focus({ preventScroll: true });
+  }
+  finaleReturnFocus = null;
+}
+
+function resetProgress() {
+  if (!window.confirm('确定要清空 28 份祝福的点亮进度吗？')) return;
+  player.stop();
+  clearLit(getStorage());
+  state = createState();
+  closeCard({ stopAudio: false });
+  hideFinale();
+  els.finaleReplay.hidden = true;
+  drawScene(baseCtx, layout, new Set(state.lit));
+  render();
 }
 
 init();

@@ -27,7 +27,65 @@ export function drawScene(ctx, layout, litSet) {
   drawCake(ctx, layout, litSet);
 }
 
-export function drawEffects() {}
+export function drawEffects(ctx, layout, litSet, timeMs, focusName = null) {
+  ctx.clearRect(0, 0, SCENE.width, SCENE.height);
+
+  for (let index = 0; index < 18; index += 1) {
+    const seed = hashSeed(`dust-${index}`);
+    const x = seed % SCENE.width;
+    const speed = 0.012 + ((seed >>> 9) % 20) / 1000;
+    const y = ((seed >>> 3) % SCENE.height + timeMs * speed) % (SCENE.height + 16) - 8;
+    const alpha = 0.2 + ((seed >>> 17) % 40) / 100;
+    pixel(ctx, x, y, `rgba(255,225,150,${alpha.toFixed(2)})`);
+    if ((seed >>> 21) % 5 === 0) {
+      pixel(ctx, x + 1, y - 1, `rgba(255,235,170,${(alpha * 0.7).toFixed(2)})`);
+    }
+  }
+
+  const flicker = Math.floor(timeMs / 160) % 2;
+  for (const entry of layout) {
+    if (!isLit(litSet, entry.name)) continue;
+    const point = candlePoint(entry);
+    const x = Math.round(point.x);
+    const y = Math.round(point.y);
+
+    fillRect(ctx, x - 1, y - 12 - flicker, 2, 2, '#fff3c4');
+    pixel(ctx, x - 2 + flicker, y - 10, '#ffd166');
+    pixel(ctx, x + 1, y - 11, '#ff9f3f');
+
+    const sparkleAngle = ((hashSeed(entry.name) + Math.floor(timeMs / 700)) % 360) * Math.PI / 180;
+    const sparkleX = Math.round(CAKE.cx + Math.cos(sparkleAngle) * (entry.labelRadius - 8));
+    const sparkleY = Math.round(CAKE.cy + Math.sin(sparkleAngle) * (entry.labelRadius - 8));
+    pixel(ctx, sparkleX, sparkleY, 'rgba(255,243,208,0.65)');
+  }
+
+  if (focusName) {
+    const entry = layout.find((person) => person.name === focusName);
+    if (entry) drawFocus(ctx, entry, timeMs);
+  }
+}
+
+function drawFocus(ctx, entry, timeMs) {
+  const pulse = 0.4 + 0.3 * Math.sin(timeMs / 280);
+  const color = `rgba(255,244,210,${pulse.toFixed(2)})`;
+  if (entry.ring === 'center') {
+    ring(ctx, CAKE.cx, CAKE.cy, CAKE.centerRadius - 4, CAKE.centerRadius - 2, color);
+    return;
+  }
+  const radius = entry.ring === 'outer'
+    ? CAKE.outerRadius - 4
+    : CAKE.middleOuter - 4;
+  drawArc(ctx, radius, entry.startAngle + 1, entry.endAngle - 1, color);
+}
+
+function candlePoint(entry) {
+  if (entry.ring === 'center') {
+    return { x: CAKE.cx, y: CAKE.cy - 38 };
+  }
+  const span = entry.endAngle - entry.startAngle;
+  const radius = entry.ring === 'outer' ? 157 : 107;
+  return polar(CAKE.cx, CAKE.cy, radius, entry.startAngle + span * 0.18);
+}
 
 export function drawCake(ctx, layout, litSet) {
   drawTable(ctx);
@@ -118,14 +176,7 @@ function drawArc(ctx, radius, startAngle, endAngle, color) {
 
 function drawCandles(ctx, layout, litSet) {
   for (const entry of layout) {
-    let point;
-    if (entry.ring === 'center') {
-      point = { x: CAKE.cx, y: CAKE.cy - 38 };
-    } else {
-      const span = entry.endAngle - entry.startAngle;
-      const radius = entry.ring === 'outer' ? 157 : 107;
-      point = polar(CAKE.cx, CAKE.cy, radius, entry.startAngle + span * 0.18);
-    }
+    const point = candlePoint(entry);
     drawCandle(ctx, point.x, point.y, isLit(litSet, entry.name), teamColor(entry.team));
   }
 }
