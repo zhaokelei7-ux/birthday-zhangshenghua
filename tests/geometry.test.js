@@ -12,7 +12,7 @@ test('场景基准尺寸', () => {
 });
 
 test('polar 从正上方顺时针', () => {
-  assert.deepEqual(polar(CAKE.cx, CAKE.cy, 112, 0), { x: 180, y: 190 });
+  assert.deepEqual(polar(CAKE.cx, CAKE.cy, 112, 0), { x: 180, y: 188 });
   const east = polar(CAKE.cx, CAKE.cy, 100, 90);
   assert.ok(Math.abs(east.x - 280) < 1e-9);
   assert.ok(Math.abs(east.y - CAKE.cy) < 1e-9);
@@ -34,14 +34,14 @@ test('外圈角度与姓名位置', () => {
   assert.equal(first.startAngle, 0);
   assert.equal(first.endAngle, 18);
   assert.equal(first.labelAngle, 9);
-  assert.equal(first.labelRadius, 112);
+  assert.equal(first.labelRadius, 144);
 });
 
 test('中圈错开半格', () => {
   const middle = buildLayout(people).filter((e) => e.ring === 'middle');
   assert.equal(middle[0].startAngle, -9);
   assert.ok(Math.abs(middle[0].endAngle - (-9 + 360 / 7)) < 1e-9);
-  assert.equal(middle[0].labelRadius, 68);
+  assert.equal(middle[0].labelRadius, 86);
 });
 
 test('人数不对时抛错', () => {

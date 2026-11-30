@@ -137,25 +137,36 @@ export function drawPixelText(ctx, text, x, y, opts = {}) {
   let entry = textCache.get(key);
 
   if (!entry) {
+    const scale = 2;
+    const renderSize = size * scale;
     const measureCanvas = document.createElement('canvas');
     const measure = measureCanvas.getContext('2d');
-    measure.font = `${size}px Zpix, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const family = 'Zpix, "PingFang SC", "Microsoft YaHei", sans-serif';
+    measure.font = `${renderSize}px ${family}`;
     const width = Math.max(1, Math.ceil(measure.measureText(text).width));
-    const height = size + 4;
-    const canvas = document.createElement('canvas');
-    canvas.width = width + 2;
-    canvas.height = height;
-    const off = canvas.getContext('2d');
-    off.font = measure.font;
-    off.textBaseline = 'top';
-    off.fillStyle = color;
-    off.fillText(text, 1, 2);
-    const image = off.getImageData(0, 0, canvas.width, canvas.height);
+
+    const highCanvas = document.createElement('canvas');
+    highCanvas.width = width + 2 * scale;
+    highCanvas.height = renderSize + 4 * scale;
+    const high = highCanvas.getContext('2d');
+    high.font = `${renderSize}px ${family}`;
+    high.textBaseline = 'top';
+    high.fillStyle = color;
+    high.fillText(text, scale, 2 * scale);
+    const image = high.getImageData(0, 0, highCanvas.width, highCanvas.height);
     const data = image.data;
     for (let index = 3; index < data.length; index += 4) {
       data[index] = data[index] > 128 ? 255 : 0;
     }
-    off.putImageData(image, 0, 0);
+    high.putImageData(image, 0, 0);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width + 2;
+    canvas.height = size + 4;
+    const off = canvas.getContext('2d');
+    off.imageSmoothingEnabled = true;
+    off.drawImage(highCanvas, 0, 0, canvas.width, canvas.height);
+
     entry = { canvas, width: canvas.width, height: canvas.height };
     textCache.set(key, entry);
   }

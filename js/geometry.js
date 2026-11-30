@@ -2,10 +2,10 @@ export const SCENE = { width: 360, height: 480 };
 
 export const CAKE = {
   cx: 180,
-  cy: 302,
-  centerRadius: 44,
-  middleOuter: 92,
-  outerRadius: 132,
+  cy: 300,
+  centerRadius: 55,
+  middleOuter: 115,
+  outerRadius: 165,
 };
 
 export const RING_COUNTS = { outer: 20, middle: 7, center: 1 };
@@ -64,7 +64,7 @@ export function buildLayout(people) {
       startAngle,
       endAngle,
       labelAngle: startAngle + outerStep / 2,
-      labelRadius: 112,
+      labelRadius: 144,
     });
   });
 
@@ -78,7 +78,7 @@ export function buildLayout(people) {
       startAngle,
       endAngle,
       labelAngle: startAngle + MIDDLE_STEP / 2,
-      labelRadius: 68,
+      labelRadius: 86,
     });
   });
 

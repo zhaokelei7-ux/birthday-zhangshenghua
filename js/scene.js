@@ -1,8 +1,10 @@
-import { SCENE, CAKE } from './geometry.js';
+import { SCENE, CAKE, polar } from './geometry.js';
+import { hitTest } from './hit.js';
 import {
   PALETTE,
   createRng,
   hashSeed,
+  teamColor,
   fillRect,
   pixel,
   line,
@@ -14,14 +16,165 @@ import {
 
 const SHOP_SEED = hashSeed('zsh-gold-shop');
 
+const UNLIT = { outer: '#6b4a2a', middle: '#5e3f22', center: '#52361d' };
+const UNLIT_DARK = { outer: '#5c3f23', middle: '#52351c', center: '#472d17' };
+const LIT = { outer: '#f5c542', middle: '#ffd76a', center: '#ffe9a8' };
+
 export function drawScene(ctx, layout, litSet) {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, SCENE.width, SCENE.height);
   drawBackground(ctx);
-  // 蛋糕在 Task 6 里叠到背景之上。
+  drawCake(ctx, layout, litSet);
 }
 
 export function drawEffects() {}
+
+export function drawCake(ctx, layout, litSet) {
+  drawTable(ctx);
+  fillCake(ctx, layout, litSet);
+  drawCakeDetails(ctx, layout, litSet);
+  drawCandles(ctx, layout, litSet);
+  drawNames(ctx, layout, litSet);
+}
+
+function isLit(litSet, name) {
+  return litSet instanceof Set ? litSet.has(name) : litSet.includes(name);
+}
+
+function drawTable(ctx) {
+  disc(ctx, CAKE.cx + 3, CAKE.cy + 5, 176, 'rgba(0,0,0,0.38)');
+  disc(ctx, CAKE.cx, CAKE.cy, 173, PALETTE.wood1);
+  ring(ctx, CAKE.cx, CAKE.cy, 169, 173, PALETTE.goldShadow);
+  ring(ctx, CAKE.cx, CAKE.cy, 167, 169, PALETTE.wood0);
+
+  for (let angle = 0; angle < 360; angle += 12) {
+    const point = polar(CAKE.cx, CAKE.cy, 171, angle);
+    fillRect(ctx, point.x - 1, point.y - 1, 2, 2, PALETTE.gold);
+  }
+}
+
+function fillCake(ctx, layout, litSet) {
+  const inner = CAKE.centerRadius;
+  const middle = CAKE.middleOuter;
+  const outer = CAKE.outerRadius;
+
+  for (let y = CAKE.cy - outer; y < CAKE.cy + outer; y += 1) {
+    for (let x = CAKE.cx - outer; x < CAKE.cx + outer; x += 1) {
+      const entry = hitTest(layout, x + 0.5, y + 0.5);
+      if (!entry) continue;
+
+      const lit = isLit(litSet, entry.name);
+      const ringName = entry.ring;
+      let color = lit ? LIT[ringName] : UNLIT[ringName];
+      if (!lit && ((x * 3 + y * 5 + entry.index * 7) % 11 === 0)) {
+        color = UNLIT_DARK[ringName];
+      }
+      if (lit && ((x * 5 + y * 3) % 29 === 0)) {
+        color = PALETTE.goldLight;
+      }
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  ring(ctx, CAKE.cx, CAKE.cy, inner - 1, inner + 1, '#2a170c');
+  ring(ctx, CAKE.cx, CAKE.cy, middle - 1, middle + 1, '#2a170c');
+  ring(ctx, CAKE.cx, CAKE.cy, outer - 2, outer, '#2a170c');
+}
+
+function drawCakeDetails(ctx, layout, litSet) {
+  for (const entry of layout) {
+    if (!isLit(litSet, entry.name)) continue;
+
+    if (entry.ring === 'center') {
+      drawArc(ctx, 52, 0, 360, PALETTE.goldLight);
+    } else {
+      const radius = entry.ring === 'outer'
+        ? CAKE.outerRadius - 5
+        : CAKE.middleOuter - 4;
+      drawArc(ctx, radius, entry.startAngle + 2, entry.endAngle - 2, PALETTE.goldLight);
+    }
+
+    const rng = createRng(hashSeed(entry.name));
+    const span = entry.ring === 'center' ? 360 : entry.endAngle - entry.startAngle;
+    for (let index = 0; index < 3; index += 1) {
+      const angle = (entry.ring === 'center' ? 0 : entry.startAngle)
+        + span * (0.15 + rng() * 0.7);
+      const radius = entry.labelRadius + (rng() - 0.5) * 18;
+      const point = polar(CAKE.cx, CAKE.cy, Math.max(8, radius), angle);
+      fillRect(ctx, point.x, point.y, 3, 2, PALETTE.goldLight);
+    }
+  }
+}
+
+function drawArc(ctx, radius, startAngle, endAngle, color) {
+  const steps = Math.max(4, Math.ceil((endAngle - startAngle) * 1.5));
+  for (let index = 0; index <= steps; index += 1) {
+    const angle = startAngle + ((endAngle - startAngle) * index) / steps;
+    const point = polar(CAKE.cx, CAKE.cy, radius, angle);
+    pixel(ctx, point.x, point.y, color);
+  }
+}
+
+function drawCandles(ctx, layout, litSet) {
+  for (const entry of layout) {
+    let point;
+    if (entry.ring === 'center') {
+      point = { x: CAKE.cx, y: CAKE.cy - 38 };
+    } else {
+      const span = entry.endAngle - entry.startAngle;
+      const radius = entry.ring === 'outer' ? 157 : 107;
+      point = polar(CAKE.cx, CAKE.cy, radius, entry.startAngle + span * 0.18);
+    }
+    drawCandle(ctx, point.x, point.y, isLit(litSet, entry.name), teamColor(entry.team));
+  }
+}
+
+function drawCandle(ctx, x, y, lit, waxColor) {
+  const left = Math.round(x) - 1;
+  const top = Math.round(y) - 7;
+
+  fillRect(ctx, left, top, 3, 7, lit ? waxColor : '#4a3018');
+  fillRect(ctx, left, top, 3, 1, lit ? PALETTE.goldLight : '#6b4a2a');
+  fillRect(ctx, left + 1, top - 2, 1, 2, '#3a2519');
+
+  if (!lit) return;
+
+  fillRect(ctx, left, top - 5, 3, 3, '#ff9f3f');
+  pixel(ctx, left + 1, top - 5, '#fff3c4');
+  pixel(ctx, left, top - 4, '#ffd166');
+  pixel(ctx, left + 2, top - 4, '#ffd166');
+}
+
+const NAME_SIZE = 13;
+
+function drawNames(ctx, layout, litSet) {
+  for (const entry of layout) {
+    const lit = isLit(litSet, entry.name);
+    const color = lit ? '#3a2a12' : '#fff3d0';
+
+    if (entry.ring === 'center') {
+      drawPixelText(ctx, entry.name, CAKE.cx, CAKE.cy, { size: 14, color });
+      continue;
+    }
+
+    const point = polar(CAKE.cx, CAKE.cy, entry.labelRadius, entry.labelAngle);
+    drawName(ctx, entry.name, point.x, point.y, color);
+  }
+}
+
+function drawName(ctx, name, x, y, color) {
+  const chars = [...name];
+  if (chars.length <= 3) {
+    chars.forEach((char, index) => {
+      const offset = (index - (chars.length - 1) / 2) * 13;
+      drawPixelText(ctx, char, x, y + offset, { size: NAME_SIZE, color });
+    });
+    return;
+  }
+  drawPixelText(ctx, chars.slice(0, 2).join(''), x, y - 7, { size: NAME_SIZE, color });
+  drawPixelText(ctx, chars.slice(2, 4).join(''), x, y + 7, { size: NAME_SIZE, color });
+}
 
 function drawBackground(ctx) {
   const rng = createRng(SHOP_SEED);
@@ -30,8 +183,8 @@ function drawBackground(ctx) {
   drawFloor(ctx, rng);
   drawCarpet(ctx, rng);
   drawBackCounter(ctx);
-  drawDisplayCase(ctx, 4, 150);
-  drawDisplayCase(ctx, SCENE.width - 44, 150);
+  drawWallShelf(ctx, 8, 84);
+  drawWallShelf(ctx, SCENE.width - 70, 84);
   drawLamp(ctx, 36, 58);
   drawLamp(ctx, SCENE.width - 36, 58);
   drawSign(ctx);
@@ -88,9 +241,9 @@ function drawCarpet(ctx, rng) {
 }
 
 function drawBackCounter(ctx) {
-  const x = 94;
-  const y = 98;
-  const w = 172;
+  const x = 110;
+  const y = 84;
+  const w = 140;
   const h = 40;
 
   fillRect(ctx, x + 2, y + 4, w, h, '#24160f');
@@ -123,37 +276,31 @@ function drawIngot(ctx, x, y, w, h) {
   fillRect(ctx, x, y + h - 1, w, 1, PALETTE.goldShadow);
 }
 
-function drawDisplayCase(ctx, x, y) {
-  const w = 40;
-  const h = 240;
+function drawWallShelf(ctx, x, y) {
+  const w = 62;
+  const h = 36;
   const glass = x + 3;
   const glassW = w - 6;
 
   fillRect(ctx, x + 2, y + 3, w, h, '#1a0f0a');
   fillRect(ctx, x, y, w, h, PALETTE.wood1);
-  fillRect(ctx, x, y, w, 4, PALETTE.wood0);
-  fillRect(ctx, x, y + h - 4, w, 4, PALETTE.wood0);
-  fillRect(ctx, x, y, 4, h, PALETTE.wood0);
-  fillRect(ctx, x + w - 4, y, 4, h, PALETTE.wood0);
+  fillRect(ctx, x, y, w, 3, PALETTE.wood0);
+  fillRect(ctx, x, y + h - 3, w, 3, PALETTE.wood0);
+  fillRect(ctx, x, y, 3, h, PALETTE.wood0);
+  fillRect(ctx, x + w - 3, y, 3, h, PALETTE.wood0);
 
-  fillRect(ctx, glass, y + 4, glassW, h - 8, '#1d2b31');
-  fillRect(ctx, glass, y + 4, glassW, h - 8, 'rgba(127,215,232,0.16)');
+  fillRect(ctx, glass, y + 3, glassW, h - 6, '#1d2b31');
+  fillRect(ctx, glass, y + 3, glassW, h - 6, 'rgba(127,215,232,0.16)');
+  fillRect(ctx, glass, y + 24, glassW, 2, PALETTE.wood0);
 
-  for (let shelf = 0; shelf < 3; shelf += 1) {
-    const shelfY = y + 54 + shelf * 72;
-    fillRect(ctx, glass, shelfY, glassW, 3, PALETTE.wood0);
-    for (let bar = 0; bar < 3; bar += 1) {
-      const bx = glass + 3 + bar * 11;
-      drawBar(ctx, bx, shelfY - 6, 8, 5);
-    }
-    fillRect(ctx, glass + 5, shelfY - 18, 7, 5, '#e8d7b0');
-    fillRect(ctx, glass + 6, shelfY - 17, 5, 1, '#8a7452');
-    fillRect(ctx, glass + 6, shelfY - 15, 4, 1, '#8a7452');
+  for (let bar = 0; bar < 4; bar += 1) {
+    drawBar(ctx, glass + 4 + bar * 13, y + 18, 9, 6);
   }
+  fillRect(ctx, glass + 4, y + 7, 9, 5, '#e8d7b0');
+  fillRect(ctx, glass + 5, y + 8, 6, 1, '#8a7452');
+  fillRect(ctx, glass + 5, y + 10, 5, 1, '#8a7452');
 
-  line(ctx, glass + 3, y + 18, glass + glassW - 4, y + 62, 'rgba(200,245,255,0.35)', 2);
-  line(ctx, glass + 3, y + 22, glass + glassW - 4, y + 66, 'rgba(200,245,255,0.16)', 1);
-  line(ctx, glass + 4, y + 186, glass + glassW - 6, y + 226, 'rgba(200,245,255,0.22)', 2);
+  line(ctx, glass + 3, y + 6, glass + glassW - 3, y + 18, 'rgba(200,245,255,0.35)', 1);
 }
 
 function drawBar(ctx, x, y, w, h) {
@@ -253,5 +400,4 @@ function drawDust(ctx, rng) {
     pixel(ctx, x, y, color);
     if (rng() < 0.25) pixel(ctx, x + 1, y - 1, color);
   }
-  ring(ctx, CAKE.cx, CAKE.cy, 134, 136, 'rgba(122,84,24,0.35)');
 }

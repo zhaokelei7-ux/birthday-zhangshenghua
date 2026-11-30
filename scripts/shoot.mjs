@@ -46,7 +46,7 @@ function client(url) {
   return { send, close: () => ws.close() };
 }
 
-async function capture(cdp, { width, height, mobile, file, setup }) {
+async function capture(cdp, { width, height, mobile, file, setup, clip }) {
   await cdp.send('Emulation.setDeviceMetricsOverride', {
     width,
     height,
@@ -66,10 +66,23 @@ async function capture(cdp, { width, height, mobile, file, setup }) {
     }
     await wait(700);
   }
-  const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+  const params = { format: 'png' };
+  if (clip) params.clip = clip;
+  const shot = await cdp.send('Page.captureScreenshot', params);
   writeFileSync(join(outDir, file), Buffer.from(shot.result.data, 'base64'));
   console.log('wrote', join(outDir, file));
 }
+
+const LIT_SETUP = `(async () => {
+  const [{ buildLayout }, { drawScene }, people] = await Promise.all([
+    import('./js/geometry.js'),
+    import('./js/scene.js'),
+    fetch('./data/people.json').then((response) => response.json()),
+  ]);
+  const ctx = document.querySelector('#scene-base').getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  drawScene(ctx, buildLayout(people), new Set(['宋书涵', '卢冲', '周慧惠', '姚翔', '金联盟']));
+})()`;
 
 const target = await pageTarget();
 const cdp = client(target.webSocketDebuggerUrl);
@@ -78,6 +91,27 @@ await cdp.send('Runtime.enable');
 
 await capture(cdp, { width: 1280, height: 900, mobile: false, file: 'desktop.png' });
 await capture(cdp, { width: 390, height: 844, mobile: true, file: 'mobile.png' });
+await capture(cdp, {
+  width: 1280,
+  height: 900,
+  mobile: false,
+  file: 'cake.png',
+  clip: { x: 363, y: 280, width: 554, height: 554, scale: 2 },
+});
+await capture(cdp, {
+  width: 390,
+  height: 844,
+  mobile: true,
+  file: 'cake-mobile.png',
+  clip: { x: 8, y: 196, width: 374, height: 374, scale: 2 },
+});
+await capture(cdp, {
+  width: 1280,
+  height: 900,
+  mobile: false,
+  file: 'lit.png',
+  setup: LIT_SETUP,
+});
 
 cdp.close();
 console.log('done');

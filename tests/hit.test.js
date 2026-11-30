@@ -23,19 +23,19 @@ test('中心是班主任', () => {
 });
 
 test('外圈按角度命中', () => {
-  assert.equal(hitTest(layout, ...at(112, 9)).name, '宋书涵');
-  assert.equal(hitTest(layout, ...at(112, 18.1)).name, '卢冲');
-  assert.equal(hitTest(layout, ...at(112, 359)).name, '张珊妮');
+  assert.equal(hitTest(layout, ...at(140, 9)).name, '宋书涵');
+  assert.equal(hitTest(layout, ...at(140, 18.1)).name, '卢冲');
+  assert.equal(hitTest(layout, ...at(140, 359)).name, '张珊妮');
 });
 
 test('中圈命中且跨 0° 环绕正确', () => {
-  assert.equal(hitTest(layout, ...at(68, 0)).name, '赵慢慢');
-  assert.equal(hitTest(layout, ...at(68, 355)).name, '赵慢慢');
-  assert.equal(hitTest(layout, ...at(68, 60)).name, '郑会');
+  assert.equal(hitTest(layout, ...at(80, 0)).name, '赵慢慢');
+  assert.equal(hitTest(layout, ...at(80, 355)).name, '赵慢慢');
+  assert.equal(hitTest(layout, ...at(80, 60)).name, '郑会');
 });
 
 test('环边界', () => {
-  assert.equal(hitTest(layout, ...at(44.5, 0)).ring, 'middle');
-  assert.equal(hitTest(layout, ...at(92.5, 0)).ring, 'outer');
-  assert.equal(hitTest(layout, ...at(132.5, 0)), null);
+  assert.equal(hitTest(layout, ...at(55.5, 0)).ring, 'middle');
+  assert.equal(hitTest(layout, ...at(115.5, 0)).ring, 'outer');
+  assert.equal(hitTest(layout, ...at(165.5, 0)), null);
 });
