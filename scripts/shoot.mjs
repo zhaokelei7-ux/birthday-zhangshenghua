@@ -88,6 +88,8 @@ const target = await pageTarget();
 const cdp = client(target.webSocketDebuggerUrl);
 await cdp.send('Page.enable');
 await cdp.send('Runtime.enable');
+await cdp.send('Network.enable');
+await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 
 cdp.send('Runtime.evaluate', { expression: '1' });
 await cdp.send('Page.navigate', { url: BASE });
@@ -137,6 +139,27 @@ await capture(cdp, {
   mobile: true,
   file: 'after-click.png',
   setup: `document.querySelector('#roster button[data-name="卢冲"]').click(); document.querySelector('#card-close').click()`,
+});
+await capture(cdp, {
+  width: 1280,
+  height: 900,
+  mobile: false,
+  file: 'seed.png',
+  setup: `(async () => {
+    const people = await (await fetch('./data/people.json')).json();
+    localStorage.setItem('zsh-gold-shop-lit-v1', JSON.stringify(people.map((p) => p.name)));
+    location.reload();
+  })()`,
+});
+await capture(cdp, {
+  width: 1280,
+  height: 900,
+  mobile: false,
+  file: 'finale.png',
+  setup: `(async () => {
+    document.querySelector('#finale-replay').click();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  })()`,
 });
 
 cdp.close();

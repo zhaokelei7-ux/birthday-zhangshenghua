@@ -82,5 +82,43 @@ const reset = await evaluate(`(() => {
 await wait(400);
 const afterReset = await evaluate(`document.querySelector('#progress-count').textContent`);
 
-console.log(JSON.stringify({ before, clicked, afterClick, afterReload, reset, afterReset }, null, 2));
+await evaluate(`(async () => {
+  const people = await (await fetch('./data/people.json')).json();
+  localStorage.setItem('zsh-gold-shop-lit-v1', JSON.stringify(people.map((person) => person.name)));
+})()`);
+await send('Page.reload');
+await wait(2000);
+
+const fullState = await evaluate(`({
+  progress: document.querySelector('#progress-count').textContent,
+  finaleHidden: document.querySelector('#finale').hidden,
+  replayHidden: document.querySelector('#finale-replay').hidden,
+})`);
+
+await evaluate(`document.querySelector('#finale-replay').click()`);
+await wait(900);
+const opened = await evaluate(`document.querySelector('#finale').hidden`);
+
+await evaluate(`document.querySelector('#finale-close').click()`);
+await wait(300);
+const closed = await evaluate(`({
+  hidden: document.querySelector('#finale').hidden,
+  progress: document.querySelector('#progress-count').textContent,
+})`);
+
+for (let index = 0; index < 3; index += 1) {
+  await evaluate(`document.querySelector('#finale-replay').click()`);
+  await wait(250);
+  await evaluate(`document.querySelector('#finale-close').click()`);
+  await wait(120);
+}
+const afterReplays = await evaluate(`({
+  hidden: document.querySelector('#finale').hidden,
+  progress: document.querySelector('#progress-count').textContent,
+})`);
+
+console.log(JSON.stringify({
+  before, clicked, afterClick, afterReload, reset, afterReset,
+  fullState, opened, closed, afterReplays,
+}, null, 2));
 ws.close();

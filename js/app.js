@@ -7,6 +7,7 @@ import {
 import { loadLit, saveLit, clearLit } from './storage.js';
 import { createPlayer } from './audio.js';
 import { drawScene, drawEffects } from './scene.js';
+import { startCoinFinale } from './finale.js';
 
 const els = {
   sceneWrap: document.querySelector('.scene-wrap'),
@@ -24,6 +25,7 @@ const els = {
   cardStatus: document.querySelector('#card-status'),
   cardReplay: document.querySelector('#card-replay'),
   finale: document.querySelector('#finale'),
+  finaleCanvas: document.querySelector('#finale-canvas'),
   finaleClose: document.querySelector('#finale-close'),
   finaleAgain: document.querySelector('#finale-again'),
   finaleReplay: document.querySelector('#finale-replay'),
@@ -43,6 +45,7 @@ let activeName = null;
 let lastFocus = null;
 let finaleReturnFocus = null;
 let lastFrame = 0;
+let stopFinale = null;
 
 function getStorage() {
   try {
@@ -318,13 +321,23 @@ function renderRoster() {
 }
 
 function showFinale() {
-  if (!els.finale.hidden) return;
-  finaleReturnFocus = document.activeElement;
-  els.finale.hidden = false;
-  els.finaleClose.focus({ preventScroll: true });
+  if (stopFinale) {
+    stopFinale();
+    stopFinale = null;
+  }
+  if (els.finale.hidden) {
+    finaleReturnFocus = document.activeElement;
+    els.finale.hidden = false;
+    els.finaleClose.focus({ preventScroll: true });
+  }
+  stopFinale = startCoinFinale(els.finaleCanvas, { reducedMotion });
 }
 
 function hideFinale() {
+  if (stopFinale) {
+    stopFinale();
+    stopFinale = null;
+  }
   els.finale.hidden = true;
   if (finaleReturnFocus && document.contains(finaleReturnFocus)) {
     finaleReturnFocus.focus({ preventScroll: true });

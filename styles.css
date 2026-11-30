@@ -355,7 +355,7 @@ main {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: rgba(10, 7, 5, 0.82);
+  background: rgba(10, 7, 5, 0.55);
 }
 
 #finale-canvas {
