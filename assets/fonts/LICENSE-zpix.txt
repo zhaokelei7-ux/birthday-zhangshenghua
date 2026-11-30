@@ -1,0 +1,14 @@
+Zpix（最像素）像素字体
+版本：v3.3.0
+作者：SolidZORO
+来源：https://github.com/SolidZORO/zpix-pixel-font
+文件：zpix.woff2（取自 v3.3.0 Release）
+
+原作者 README 的授权说明：
+- 教育项目：免费
+- 个人项目：免费
+- 商业项目（单个产品 / 多个产品）：需联系作者授权
+
+本项目是个人生日礼物，按「个人项目」使用。
+
+字体版权归 SolidZORO 所有。禁止修改、反编译、转换、拆分或转售该字体文件。
