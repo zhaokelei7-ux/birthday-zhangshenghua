@@ -134,6 +134,8 @@ function bindEvents() {
   els.card.addEventListener('click', (event) => {
     if (event.target === els.card) closeCard();
   });
+  els.card.addEventListener('keydown', (event) => trapTab(event, els.card));
+  els.finale.addEventListener('keydown', (event) => trapTab(event, els.finale));
   els.cardReplay.addEventListener('click', replay);
   els.reset.addEventListener('click', resetProgress);
   els.finaleClose.addEventListener('click', hideFinale);
@@ -259,6 +261,7 @@ function replay() {
 function render() {
   const count = countLit(state);
   els.progress.textContent = String(count);
+  els.progress.parentElement.setAttribute('aria-label', `已点亮 ${count} / ${TOTAL} 份祝福`);
 
   if (count >= TOTAL) {
     els.hint.textContent = '28 份祝福，全部点亮。';
@@ -311,12 +314,37 @@ function renderRoster() {
       button.dataset.name = entry.name;
       button.textContent = entry.name;
       button.addEventListener('click', () => handleSlice(entry.name));
+      button.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        handleSlice(entry.name);
+      });
+      button.addEventListener('focus', () => { focusName = entry.name; });
+      button.addEventListener('blur', () => {
+        if (focusName === entry.name) focusName = null;
+      });
       item.append(button);
       list.append(item);
     }
 
     section.append(heading, list);
     els.roster.append(section);
+  }
+}
+
+function trapTab(event, container) {
+  if (event.key !== 'Tab') return;
+  const focusables = [...container.querySelectorAll('button')]
+    .filter((element) => element.offsetParent !== null);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus({ preventScroll: true });
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus({ preventScroll: true });
   }
 }
 
@@ -328,6 +356,7 @@ function showFinale() {
   if (els.finale.hidden) {
     finaleReturnFocus = document.activeElement;
     els.finale.hidden = false;
+    els.finale.setAttribute('aria-hidden', 'false');
     els.finaleClose.focus({ preventScroll: true });
   }
   stopFinale = startCoinFinale(els.finaleCanvas, { reducedMotion });
@@ -339,6 +368,7 @@ function hideFinale() {
     stopFinale = null;
   }
   els.finale.hidden = true;
+  els.finale.setAttribute('aria-hidden', 'true');
   if (finaleReturnFocus && document.contains(finaleReturnFocus)) {
     finaleReturnFocus.focus({ preventScroll: true });
   }
