@@ -1,0 +1,8 @@
+audio-src/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+.superpowers/
+.DS_Store
+Thumbs.db
