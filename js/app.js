@@ -7,7 +7,7 @@ import {
 import { loadLit, saveLit, clearLit } from './storage.js';
 import { createPlayer } from './audio.js';
 import { drawScene, drawEffects, drawReducedEffects } from './scene.js';
-import { teamColor, clearTextCache } from './pixel.js';
+import { teamColor } from './pixel.js';
 import { startCoinFinale } from './finale.js';
 
 const els = {
@@ -58,18 +58,10 @@ function getStorage() {
 
 async function init() {
   try {
-    const peoplePromise = fetch('./data/people.json');
-    const manifestPromise = fetch('./data/audio-manifest.json').catch(() => null);
-
-    await Promise.race([
-      Promise.allSettled([
-        document.fonts.load('12px Zpix'),
-        document.fonts.load('24px Zpix'),
-      ]),
-      new Promise((resolve) => setTimeout(resolve, 1200)),
+    const [peopleResponse, manifestResponse] = await Promise.all([
+      fetch('./data/people.json'),
+      fetch('./data/audio-manifest.json').catch(() => null),
     ]);
-
-    const [peopleResponse, manifestResponse] = await Promise.all([peoplePromise, manifestPromise]);
     if (!peopleResponse.ok) throw new Error(`people.json ${peopleResponse.status}`);
     const people = await peopleResponse.json();
 
@@ -103,11 +95,6 @@ async function init() {
     render();
     startEffects();
 
-    document.fonts.ready.then(() => {
-      if (!layout.length || !baseCtx) return;
-      clearTextCache();
-      drawScene(baseCtx, layout, new Set(state.lit));
-    });
   } catch (error) {
     console.error('[birthday] 初始化失败', error);
     els.hint.textContent = '页面加载失败，请刷新重试；如果仍然失败，请联系制作人。';

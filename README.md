@@ -23,12 +23,11 @@ js/state.js           点亮/播放状态机（纯函数）
 js/storage.js         localStorage 读写
 js/audio.js           语音播放控制（当前 manifest 为空，走直接点亮路径）
 js/scene.js           像素金店与三层金蛋糕绘制、特效
-js/pixel.js           调色板、种子随机、像素绘图与文字
+js/pixel.js           调色板、种子随机、像素绘图
 js/finale.js          金币雨 + 像素烟花
 js/app.js             页面渲染与事件
 data/people.json      28 人名单与祝福
 data/audio-manifest.json  音频清单（当前为 {}）
-assets/fonts/         Zpix 像素字体与授权说明
 scripts/              音频转码、资源校验、截图与端到端检查
 tests/                Node / Python 测试
 docs/                 设计文档与实施计划
@@ -103,9 +102,9 @@ node scripts/a11y.mjs                           # 375px、键盘、减动效
 
 更新方式：推送到 `main` 后 GitHub Pages 会自动重新发布。
 
-## 字体授权
+## 字体
 
-打包了 **Zpix（最像素）** v3.3.0，作者 SolidZORO，来源 https://github.com/SolidZORO/zpix-pixel-font 。原作者声明个人项目、教育项目免费，商业项目需授权；本项目是个人生日礼物，按个人项目使用。详细说明见 `assets/fonts/LICENSE-zpix.txt`。
+页面文字统一使用系统无衬线字体（`system-ui` / PingFang SC / 微软雅黑），不加载外部字体；像素风格只保留在金店场景的图形绘制里。
 
 ## 隐私
 

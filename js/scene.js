@@ -11,7 +11,6 @@ import {
   disc,
   ring,
   ditherRect,
-  drawPixelText,
 } from './pixel.js';
 
 const SHOP_SEED = hashSeed('zsh-gold-shop');
@@ -449,18 +448,12 @@ function drawSign(ctx) {
     pixel(ctx, studX, y + h - 9, PALETTE.gold);
   }
 
-  drawPixelText(ctx, '金玉满堂', SCENE.width / 2, y + h / 2, {
-    size: 24,
-    color: PALETTE.goldLight,
-  });
+  drawLabel(ctx, '金玉满堂', SCENE.width / 2, y + h / 2, PALETTE.goldLight, 24);
 
   fillRect(ctx, 118, 62, 124, 16, '#160d0b');
   fillRect(ctx, 118, 62, 124, 1, PALETTE.goldShadow);
   fillRect(ctx, 118, 77, 124, 1, PALETTE.goldShadow);
-  drawPixelText(ctx, '章圣花 · 生日快乐', SCENE.width / 2, 70, {
-    size: 12,
-    color: PALETTE.gold,
-  });
+  drawLabel(ctx, '章圣花 · 生日快乐', SCENE.width / 2, 70, PALETTE.gold, 12);
 }
 
 function drawForeground(ctx) {

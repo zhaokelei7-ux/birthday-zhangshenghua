@@ -1,9 +1,3 @@
-@font-face {
-  font-family: "Zpix";
-  src: url("./assets/fonts/zpix.woff2") format("woff2");
-  font-display: swap;
-}
-
 :root {
   --wall-0: #1a1116;
   --wall-1: #2b1a1d;
@@ -27,7 +21,6 @@
   --gem-power: #5b8fe0;
   --gem-volunteer: #e39ab5;
   --gem-teacher: #ffe9a8;
-  --font-pixel: "Zpix", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-body: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
@@ -316,7 +309,7 @@ main {
   border-radius: 0;
   background: #241613;
   color: var(--ink-dim);
-  font-family: var(--font-pixel);
+  font-family: var(--font-body);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
