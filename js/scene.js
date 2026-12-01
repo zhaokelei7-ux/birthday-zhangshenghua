@@ -138,38 +138,29 @@ export function drawCake(ctx, layout, litSet) {
 function drawCakeGold(ctx, layout) {
   for (const entry of layout) {
     if (entry.ring === 'center') {
-      for (let index = 0; index < 4; index += 1) {
-        const point = polar(CAKE.cx, CAKE.cy, 36, 45 + index * 90);
-        drawNugget(ctx, point.x, point.y, 6, 4);
-      }
+      drawBigBlock(ctx, CAKE.cx + 36, CAKE.cy, 18, 12);
       continue;
     }
 
-    const span = entry.endAngle - entry.startAngle;
     if (entry.ring === 'outer') {
-      const lower = polar(CAKE.cx, CAKE.cy, 124, entry.startAngle + span * 0.28);
-      const upper = polar(CAKE.cx, CAKE.cy, 160, entry.startAngle + span * 0.72);
-      const side = polar(CAKE.cx, CAKE.cy, 140, entry.startAngle + span * 0.86);
-      drawNugget(ctx, lower.x, lower.y, 7, 4);
-      drawNugget(ctx, upper.x, upper.y, 6, 4);
-      drawNugget(ctx, side.x, side.y, 5, 3);
+      const point = polar(CAKE.cx, CAKE.cy, 127, entry.labelAngle);
+      drawBigBlock(ctx, point.x, point.y, 15, 10);
     } else {
-      const inner = polar(CAKE.cx, CAKE.cy, 66, entry.startAngle + span * 0.25);
-      const outer = polar(CAKE.cx, CAKE.cy, 104, entry.startAngle + span * 0.75);
-      drawNugget(ctx, inner.x, inner.y, 6, 4);
-      drawNugget(ctx, outer.x, outer.y, 5, 4);
+      const point = polar(CAKE.cx, CAKE.cy, 70, entry.labelAngle);
+      drawBigBlock(ctx, point.x, point.y, 13, 9);
     }
   }
 }
 
-function drawNugget(ctx, x, y, w, h) {
+function drawBigBlock(ctx, x, y, w, h) {
   const left = Math.round(x - w / 2);
   const top = Math.round(y - h / 2);
   fillRect(ctx, left - 1, top - 1, w + 2, h + 2, '#2a170c');
   fillRect(ctx, left, top, w, h, PALETTE.goldDark);
-  fillRect(ctx, left, top, w - 1, h - 1, PALETTE.gold);
+  fillRect(ctx, left, top, w - 1, h - 2, PALETTE.gold);
   fillRect(ctx, left + 1, top, w - 3, 1, PALETTE.goldLight);
   fillRect(ctx, left, top + h - 1, w, 1, PALETTE.goldShadow);
+  pixel(ctx, left + w - 2, top + 1, PALETTE.goldLight);
 }
 
 function isLit(litSet, name) {
