@@ -273,9 +273,9 @@ function render() {
   if (count >= TOTAL) {
     els.hint.textContent = '28 份祝福，全部点亮。';
   } else if (count === 0) {
-    els.hint.textContent = '从下方名单点一个名字，或直接点金蛋糕';
+    els.hint.textContent = '点一点金蛋糕，收下 TA 的祝福';
   } else {
-    els.hint.textContent = `已有 ${count} 份祝福被点亮，继续从名单或蛋糕点亮吧`;
+    els.hint.textContent = `已有 ${count} 份祝福被点亮，继续点暗色的蛋糕吧`;
   }
 
   els.finaleReplay.hidden = !isComplete(state);

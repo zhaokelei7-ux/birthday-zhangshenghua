@@ -266,30 +266,23 @@ function drawNames(ctx, layout, litSet) {
     const color = lit ? '#3a2a12' : '#fff3d0';
 
     if (entry.ring === 'center') {
-      drawPixelText(ctx, entry.name, CAKE.cx, CAKE.cy, { size: 14, color });
+      drawLabel(ctx, entry.name, CAKE.cx, CAKE.cy, color, 16);
       continue;
     }
 
     const point = polar(CAKE.cx, CAKE.cy, entry.labelRadius, entry.labelAngle);
-    if (!lit) {
-      const gem = teamColor(entry.team);
-      fillRect(ctx, point.x - 2, point.y - 2, 4, 4, gem);
-      fillRect(ctx, point.x - 2, point.y - 2, 1, 1, PALETTE.goldLight);
-      fillRect(ctx, point.x + 1, point.y + 1, 1, 1, PALETTE.goldShadow);
-      continue;
-    }
-    drawName(ctx, entry.name, point.x, point.y, color);
+    drawLabel(ctx, entry.name, point.x, point.y, color, NAME_SIZE);
   }
 }
 
-function drawName(ctx, name, x, y, color) {
-  const chars = [...name];
-  if (chars.length <= 3) {
-    drawPixelText(ctx, name, x, y, { size: NAME_SIZE, color });
-    return;
-  }
-  drawPixelText(ctx, chars.slice(0, 2).join(''), x, y - 7, { size: NAME_SIZE, color });
-  drawPixelText(ctx, chars.slice(2, 4).join(''), x, y + 7, { size: NAME_SIZE, color });
+function drawLabel(ctx, text, x, y, color, size = NAME_SIZE) {
+  ctx.save();
+  ctx.font = `700 ${size}px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
 }
 
 function drawBackground(ctx) {
