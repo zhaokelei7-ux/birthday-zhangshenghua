@@ -271,6 +271,13 @@ function drawNames(ctx, layout, litSet) {
     }
 
     const point = polar(CAKE.cx, CAKE.cy, entry.labelRadius, entry.labelAngle);
+    if (!lit) {
+      const gem = teamColor(entry.team);
+      fillRect(ctx, point.x - 2, point.y - 2, 4, 4, gem);
+      fillRect(ctx, point.x - 2, point.y - 2, 1, 1, PALETTE.goldLight);
+      fillRect(ctx, point.x + 1, point.y + 1, 1, 1, PALETTE.goldShadow);
+      continue;
+    }
     drawName(ctx, entry.name, point.x, point.y, color);
   }
 }
@@ -278,10 +285,7 @@ function drawNames(ctx, layout, litSet) {
 function drawName(ctx, name, x, y, color) {
   const chars = [...name];
   if (chars.length <= 3) {
-    chars.forEach((char, index) => {
-      const offset = (index - (chars.length - 1) / 2) * 13;
-      drawPixelText(ctx, char, x, y + offset, { size: NAME_SIZE, color });
-    });
+    drawPixelText(ctx, name, x, y, { size: NAME_SIZE, color });
     return;
   }
   drawPixelText(ctx, chars.slice(0, 2).join(''), x, y - 7, { size: NAME_SIZE, color });

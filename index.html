@@ -16,7 +16,7 @@
   </header>
 
   <main>
-    <p id="hint" class="hint">点一点金蛋糕，收下 TA 的祝福</p>
+    <p id="hint" class="hint">从下方名单点一个名字，或直接点金蛋糕</p>
 
     <div class="scene-wrap">
       <canvas id="scene-base" width="360" height="480" aria-hidden="true"></canvas>
@@ -32,10 +32,10 @@
       <li><span class="dot teacher"></span>班主任</li>
     </ul>
 
-    <details class="roster-panel">
-      <summary>查看 28 人名单</summary>
+    <section class="roster-panel" aria-label="28 人名单">
+      <h2 class="roster-title">28 人名单</h2>
       <div id="roster"></div>
-    </details>
+    </section>
   </main>
 
   <div id="card" class="card" role="dialog" aria-modal="true" aria-labelledby="card-title" hidden>
