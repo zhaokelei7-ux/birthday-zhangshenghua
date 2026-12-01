@@ -188,21 +188,40 @@ main {
 
 .roster-panel {
   width: min(100%, 720px);
-  margin: 14px 0 0;
+  margin: 12px 0 0;
 }
 
-.roster-title {
-  margin: 0 0 8px;
-  color: var(--gold);
+.roster-panel summary {
+  padding: 10px 12px;
+  border: 2px solid var(--bronze-dark);
+  background: #1d1311;
+  color: var(--ink-dim);
   font-family: var(--font-body);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.roster-panel summary::-webkit-details-marker { display: none; }
+
+.roster-panel summary::before {
+  content: "+ ";
+  color: var(--gold);
+}
+
+.roster-panel[open] summary::before { content: "− "; }
+
+.roster-panel summary:hover,
+.roster-panel summary:focus-visible {
+  border-color: var(--gold-shadow);
+  color: var(--ink);
 }
 
 #roster {
   padding: 12px;
   border: 2px solid var(--bronze-dark);
+  border-top: 0;
   background: #160e0d;
 }
 

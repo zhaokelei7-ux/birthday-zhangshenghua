@@ -16,8 +16,8 @@ import {
 
 const SHOP_SEED = hashSeed('zsh-gold-shop');
 
-const UNLIT = { outer: '#6b4a2a', middle: '#5e3f22', center: '#52361d' };
-const UNLIT_DARK = { outer: '#5c3f23', middle: '#52351c', center: '#472d17' };
+const UNLIT = { outer: '#7a5424', middle: '#6f4a20', center: '#5f3d1a' };
+const UNLIT_DARK = { outer: '#6a461c', middle: '#604019', center: '#523313' };
 const LIT = { outer: '#f5c542', middle: '#ffd76a', center: '#ffe9a8' };
 
 let cacheLayout = null;
@@ -144,9 +144,17 @@ function drawTable(ctx) {
   ring(ctx, CAKE.cx, CAKE.cy, 169, 173, PALETTE.goldShadow);
   ring(ctx, CAKE.cx, CAKE.cy, 167, 169, PALETTE.wood0);
 
+  drawTableGold(ctx);
+}
+
+function drawTableGold(ctx) {
   for (let angle = 0; angle < 360; angle += 12) {
     const point = polar(CAKE.cx, CAKE.cy, 171, angle);
-    fillRect(ctx, point.x - 1, point.y - 1, 2, 2, PALETTE.gold);
+    drawCoin(ctx, point.x - 1, point.y - 1, 3);
+  }
+  for (let angle = 0; angle < 360; angle += 36) {
+    const point = polar(CAKE.cx, CAKE.cy, 168, angle + 18);
+    drawIngot(ctx, point.x - 4, point.y - 2, 9, 4);
   }
 }
 
@@ -173,10 +181,12 @@ function fillCake(ctx, layout, litSet) {
         const px = left + x;
         const py = top + y;
         color = lit ? LIT[ringName] : UNLIT[ringName];
-        if (!lit && ((px * 3 + py * 5 + entry.index * 7) % 11 === 0)) {
-          color = UNLIT_DARK[ringName];
-        } else if (lit && ((px * 5 + py * 3) % 29 === 0)) {
+        if (lit && ((px * 5 + py * 3) % 29 === 0)) {
           color = PALETTE.goldLight;
+        } else if (!lit && ((px * 3 + py * 5 + entry.index * 7) % 11 === 0)) {
+          color = UNLIT_DARK[ringName];
+        } else if (!lit && ((px * 7 + py * 11 + entry.index * 3) % 37 === 0)) {
+          color = PALETTE.goldDark;
         }
       }
 
@@ -199,6 +209,13 @@ function fillCake(ctx, layout, litSet) {
   ring(ctx, CAKE.cx, CAKE.cy, inner - 1, inner + 1, '#2a170c');
   ring(ctx, CAKE.cx, CAKE.cy, middle - 1, middle + 1, '#2a170c');
   ring(ctx, CAKE.cx, CAKE.cy, outer - 2, outer, '#2a170c');
+
+  for (const radius of [inner, middle, outer - 3]) {
+    for (let angle = 0; angle < 360; angle += 6) {
+      const point = polar(CAKE.cx, CAKE.cy, radius, angle);
+      pixel(ctx, point.x, point.y, angle % 18 === 0 ? PALETTE.goldLight : PALETTE.goldDark);
+    }
+  }
 }
 
 function drawCakeDetails(ctx, layout, litSet) {
@@ -297,7 +314,9 @@ function drawBackground(ctx) {
   drawLamp(ctx, 36, 58);
   drawLamp(ctx, SCENE.width - 36, 58);
   drawSign(ctx);
+  drawGoldTrim(ctx);
   drawForeground(ctx);
+  drawFloorGold(ctx, rng);
   drawDust(ctx, rng);
 }
 
@@ -365,9 +384,14 @@ function drawBackCounter(ctx) {
     fillRect(ctx, lx, y + h, 4, 5, PALETTE.wood1);
   }
 
-  drawIngot(ctx, x + 18, y + 24, 14, 7);
-  drawIngot(ctx, x + 36, y + 24, 14, 7);
-  drawIngot(ctx, x + 27, y + 17, 14, 7);
+  drawIngotStack(ctx, x + 8, y + 34, 3);
+  drawCoinPile(ctx, x + 58, y + 30, 12, createRng(hashSeed('counter-coins')));
+  for (let bar = 0; bar < 3; bar += 1) {
+    drawBar(ctx, x + 84, y + 33 - bar * 5, 10, 5);
+  }
+  for (let coinX = x + 4; coinX < x + w - 34; coinX += 11) {
+    drawCoin(ctx, coinX, y + h - 4, 2);
+  }
 
   fillRect(ctx, x + w - 38, y + 12, 22, 22, '#2b2f33');
   fillRect(ctx, x + w - 36, y + 14, 18, 4, '#4a5055');
@@ -385,6 +409,59 @@ function drawIngot(ctx, x, y, w, h) {
   fillRect(ctx, x, y + h - 1, w, 1, PALETTE.goldShadow);
 }
 
+function drawCoin(ctx, x, y, size = 3) {
+  fillRect(ctx, x, y, size, size, PALETTE.goldDark);
+  fillRect(ctx, x, y, size - 1, size - 1, PALETTE.gold);
+  pixel(ctx, x, y, PALETTE.goldLight);
+  pixel(ctx, x + size - 1, y + size - 1, PALETTE.goldShadow);
+}
+
+function drawCoinPile(ctx, x, y, count, rng) {
+  for (let index = 0; index < count; index += 1) {
+    const offsetX = Math.round((rng() - 0.5) * 22);
+    const offsetY = Math.round(rng() * 7);
+    drawCoin(ctx, x + offsetX, y + offsetY, 3);
+  }
+}
+
+function drawIngotStack(ctx, x, y, layers = 3) {
+  const width = 14;
+  const height = 7;
+  for (let layer = 0; layer < layers; layer += 1) {
+    const count = layers - layer;
+    const startX = x + layer * (width / 2);
+    const baseY = y - layer * (height - 3);
+    for (let index = 0; index < count; index += 1) {
+      drawIngot(ctx, startX + index * (width + 1), baseY, width, height);
+    }
+  }
+}
+
+function drawChain(ctx, x, y, length) {
+  for (let step = 0; step < length; step += 2) {
+    pixel(ctx, x, y + step, PALETTE.goldDark);
+    if (step % 6 === 0) drawCoin(ctx, x - 1, y + step, 2);
+  }
+}
+
+function drawGoldTrim(ctx) {
+  for (let x = 78; x <= 282; x += 12) {
+    drawCoin(ctx, x, 16, 2);
+    drawCoin(ctx, x, 55, 2);
+  }
+  drawChain(ctx, 78, 58, 22);
+  drawChain(ctx, 282, 58, 22);
+}
+
+function drawFloorGold(ctx, rng) {
+  for (let index = 0; index < 18; index += 1) {
+    const side = index % 2 === 0;
+    const x = side ? 4 + Math.floor(rng() * 56) : 300 + Math.floor(rng() * 56);
+    const y = 400 + Math.floor(rng() * 64);
+    drawCoin(ctx, x, y, 2);
+  }
+}
+
 function drawWallShelf(ctx, x, y) {
   const w = 62;
   const h = 36;
@@ -400,14 +477,17 @@ function drawWallShelf(ctx, x, y) {
 
   fillRect(ctx, glass, y + 3, glassW, h - 6, '#1d2b31');
   fillRect(ctx, glass, y + 3, glassW, h - 6, 'rgba(127,215,232,0.16)');
-  fillRect(ctx, glass, y + 24, glassW, 2, PALETTE.wood0);
+  fillRect(ctx, glass, y + 19, glassW, 2, PALETTE.wood0);
 
   for (let bar = 0; bar < 4; bar += 1) {
-    drawBar(ctx, glass + 4 + bar * 13, y + 18, 9, 6);
+    drawBar(ctx, glass + 4 + bar * 13, y + 11, 9, 5);
+    drawBar(ctx, glass + 4 + bar * 13, y + 24, 9, 5);
   }
-  fillRect(ctx, glass + 4, y + 7, 9, 5, '#e8d7b0');
-  fillRect(ctx, glass + 5, y + 8, 6, 1, '#8a7452');
-  fillRect(ctx, glass + 5, y + 10, 5, 1, '#8a7452');
+  for (let coin = 0; coin < 4; coin += 1) {
+    drawCoin(ctx, glass + 6 + coin * 12, y + 30, 2);
+  }
+  fillRect(ctx, glass + 4, y + 6, 9, 3, '#e8d7b0');
+  fillRect(ctx, glass + 5, y + 7, 6, 1, '#8a7452');
 
   line(ctx, glass + 3, y + 6, glass + glassW - 3, y + 18, 'rgba(200,245,255,0.35)', 1);
 }
@@ -468,6 +548,18 @@ function drawForeground(ctx) {
   fillRect(ctx, 0, SCENE.height - 8, SCENE.width, 1, PALETTE.wood0);
   drawCat(ctx, 20, 438);
   drawPlant(ctx, 314, 414);
+  drawIngotStack(ctx, 52, 466, 3);
+  drawIngotStack(ctx, 268, 466, 3);
+  drawCoinPile(ctx, 92, 456, 10, createRng(hashSeed('floor-coins-left')));
+  drawCoinPile(ctx, 278, 456, 10, createRng(hashSeed('floor-coins-right')));
+  for (let x = 60; x <= 300; x += 12) {
+    if (x > 148 && x < 212) continue;
+    drawCoin(ctx, x, 471, 2);
+  }
+  for (let bar = 0; bar < 3; bar += 1) {
+    drawBar(ctx, 8, 450 + bar * 4, 10, 4);
+    drawBar(ctx, 342, 450 + bar * 4, 10, 4);
+  }
 }
 
 function drawCat(ctx, x, y) {
