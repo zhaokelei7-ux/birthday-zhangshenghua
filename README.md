@@ -94,9 +94,14 @@ node scripts/a11y.mjs                           # 375px、键盘、减动效
 
 截图输出在 `.superpowers/sdd/shots/`（已 gitignore）。
 
-## 部署
+## 部署 / 线上地址
 
-本次先不上传 GitHub，只在本地预览。确认效果后可再决定是否部署到 GitHub Pages 或 Netlify / Vercel。
+已部署到 GitHub Pages：
+
+- 线上：https://zhaokelei7-ux.github.io/birthday-zhangshenghua/
+- 仓库：https://github.com/zhaokelei7-ux/birthday-zhangshenghua （公开仓库，页面和名单可被直接访问，页面已加 `noindex`）
+
+更新方式：推送到 `main` 后 GitHub Pages 会自动重新发布。
 
 ## 字体授权
 
