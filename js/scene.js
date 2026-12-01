@@ -129,97 +129,9 @@ function candlePoint(entry) {
 export function drawCake(ctx, layout, litSet) {
   drawTable(ctx);
   fillCake(ctx, layout, litSet);
-  drawCakeGold(ctx, layout);
   drawCakeDetails(ctx, layout, litSet);
   drawCandles(ctx, layout, litSet);
   drawNames(ctx, layout, litSet);
-}
-
-function drawCakeGold(ctx, layout) {
-  for (const entry of layout) {
-    if (entry.ring === 'center') {
-      drawBigBlock(ctx, CAKE.cx + 36, CAKE.cy, 18, 12, 270);
-      continue;
-    }
-
-    if (entry.ring === 'outer') {
-      const point = polar(CAKE.cx, CAKE.cy, 122, entry.labelAngle);
-      drawBigBlock(ctx, point.x, point.y, 15, 10, entry.labelAngle);
-    } else {
-      const point = polar(CAKE.cx, CAKE.cy, 64, entry.labelAngle);
-      drawBigBlock(ctx, point.x, point.y, 13, 9, entry.labelAngle);
-    }
-  }
-}
-
-function drawBigBlock(ctx, x, y, w, h, angleDeg) {
-  const cx = Math.round(x);
-  const cy = Math.round(y);
-  const halfW = Math.round(w / 2);
-  const halfH = Math.round(h / 2);
-  const depth = Math.max(5, Math.round(w * 0.42));
-  const back = Math.round(depth / 2);
-  const angle = (angleDeg * Math.PI) / 180;
-  const signX = Math.sin(angle) > 0 ? -1 : 1;
-  const signY = Math.cos(angle) > 0 ? 1 : -1;
-  const dx = back * signX;
-  const dy = back * signY;
-
-  const A = { x: cx - halfW, y: cy + halfH };
-  const B = { x: cx + halfW, y: cy + halfH };
-  const C = { x: cx - halfW, y: cy - halfH };
-  const D = { x: cx + halfW, y: cy - halfH };
-  const E = { x: C.x + dx, y: C.y + dy };
-  const F = { x: D.x + dx, y: D.y + dy };
-  const G = { x: B.x + dx, y: B.y + dy };
-
-  fillPolygon(ctx, [A, B, D, C].map((point) => ({ x: point.x, y: point.y + 3 })), 'rgba(18,10,5,0.4)');
-
-  fillPolygon(ctx, [C, D, F, E], PALETTE.goldLight);
-  fillPolygon(ctx, [A, B, D, C], PALETTE.gold);
-  fillPolygon(ctx, [B, G, F, D], PALETTE.goldDark);
-
-  fillRect(ctx, A.x, A.y - 2, w, 2, PALETTE.goldShadow);
-  fillRect(ctx, C.x + 1, C.y, w - 2, 1, '#fff8dd');
-
-  const outline = '#24140a';
-  const edges = [
-    [C, D], [D, F], [F, E], [E, C],
-    [A, B], [B, D], [D, C], [C, A],
-    [B, G], [G, F], [F, D], [D, B],
-  ];
-  for (const [startPoint, endPoint] of edges) {
-    line(ctx, startPoint.x, startPoint.y, endPoint.x, endPoint.y, outline);
-  }
-
-  pixel(ctx, C.x + 2, C.y + 2, '#fff8dd');
-  pixel(ctx, E.x + 2, E.y + 2, '#fff8dd');
-  pixel(ctx, B.x - 2, B.y - 3, PALETTE.goldLight);
-}
-
-function fillPolygon(ctx, points, color) {
-  const minY = Math.floor(Math.min(...points.map((point) => point.y)));
-  const maxY = Math.ceil(Math.max(...points.map((point) => point.y)));
-  ctx.fillStyle = color;
-
-  for (let y = minY; y <= maxY; y += 1) {
-    const intersections = [];
-    for (let index = 0; index < points.length; index += 1) {
-      const start = points[index];
-      const end = points[(index + 1) % points.length];
-      const low = Math.min(start.y, end.y);
-      const high = Math.max(start.y, end.y);
-      if (y < low || y >= high) continue;
-      const ratio = (y - start.y) / (end.y - start.y);
-      intersections.push(start.x + ratio * (end.x - start.x));
-    }
-    intersections.sort((a, b) => a - b);
-    for (let index = 0; index + 1 < intersections.length; index += 2) {
-      const x1 = Math.round(intersections[index]);
-      const x2 = Math.round(intersections[index + 1]);
-      if (x2 > x1) ctx.fillRect(x1, y, x2 - x1, 1);
-    }
-  }
 }
 
 function isLit(litSet, name) {
