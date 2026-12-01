@@ -19,6 +19,14 @@
     "file": "audio/p05.mp3",
     "duration": 9.6
   },
+  "姚蓬杰": {
+    "file": "audio/p06.mp3",
+    "duration": 3.62
+  },
+  "张慧峰": {
+    "file": "audio/p07.mp3",
+    "duration": 9.61
+  },
   "欧阳玲玲": {
     "file": "audio/p09.mp3",
     "duration": 8.06
@@ -47,6 +55,14 @@
     "file": "audio/p17.mp3",
     "duration": 6.15
   },
+  "唐文瀚": {
+    "file": "audio/p18.mp3",
+    "duration": 9.31
+  },
+  "黄崇珂": {
+    "file": "audio/p19.mp3",
+    "duration": 1.46
+  },
   "张珊妮": {
     "file": "audio/p20.mp3",
     "duration": 7.57
@@ -58,6 +74,14 @@
   "郑会": {
     "file": "audio/p22.mp3",
     "duration": 11.82
+  },
+  "彭文": {
+    "file": "audio/p23.mp3",
+    "duration": 6.91
+  },
+  "高大保": {
+    "file": "audio/p24.mp3",
+    "duration": 4.71
   },
   "金慧": {
     "file": "audio/p25.mp3",

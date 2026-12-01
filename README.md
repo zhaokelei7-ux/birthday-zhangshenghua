@@ -27,7 +27,7 @@ js/pixel.js           调色板、种子随机、像素绘图
 js/finale.js          金币雨 + 像素烟花
 js/app.js             页面渲染与事件
 data/people.json      28 人名单与祝福
-data/audio-manifest.json  音频清单（当前 19/28）
+data/audio-manifest.json  音频清单（当前 25/28）
 scripts/              音频转码、资源校验、截图与端到端检查
 tests/                Node / Python 测试
 docs/                 设计文档与实施计划
@@ -62,7 +62,7 @@ docs/                 设计文档与实施计划
 
 脚本会转成 `audio/p01.mp3` …（单声道 16kHz 64kbps、响度归一化），生成 `data/audio-manifest.json`，并打印缺失名单。页面检测到 manifest 后会自动变成「先播放语音、播完点亮」的流程，不需要改代码。
 
-当前已加入 19 段录音；姚蓬杰、张慧峰、冯伟、周美琪、邓可、唐文瀚、黄崇珂、彭文、高大保还没有录音，这几个人点击后只显示文字祝福，不播放。
+当前已加入 25 段录音；冯伟、周美琪、邓可还没有录音，这 3 人点击后只显示文字祝福，不播放。
 
 4. 批量转写录音文字（可选）：
 
