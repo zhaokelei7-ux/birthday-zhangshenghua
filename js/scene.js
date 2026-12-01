@@ -156,6 +156,10 @@ function drawTableGold(ctx) {
     const point = polar(CAKE.cx, CAKE.cy, 168, angle + 18);
     drawIngot(ctx, point.x - 4, point.y - 2, 9, 4);
   }
+  for (let angle = 0; angle < 360; angle += 22.5) {
+    const point = polar(CAKE.cx, CAKE.cy, 170, angle + 11.25);
+    drawBrick(ctx, point.x - 5, point.y - 3, 11, 6);
+  }
 }
 
 function fillCake(ctx, layout, litSet) {
@@ -306,6 +310,7 @@ function drawBackground(ctx) {
   const rng = createRng(SHOP_SEED);
 
   drawWall(ctx);
+  drawWallBricks(ctx);
   drawFloor(ctx, rng);
   drawCarpet(ctx, rng);
   drawBackCounter(ctx);
@@ -462,6 +467,33 @@ function drawFloorGold(ctx, rng) {
   }
 }
 
+function drawBrick(ctx, x, y, w = 11, h = 6) {
+  fillRect(ctx, x, y, w, h, PALETTE.goldDark);
+  fillRect(ctx, x, y, w - 1, h - 2, PALETTE.gold);
+  fillRect(ctx, x + 1, y, w - 3, 1, PALETTE.goldLight);
+  fillRect(ctx, x, y + h - 1, w, 1, PALETTE.goldShadow);
+  fillRect(ctx, x + w - 1, y, 1, h - 1, PALETTE.goldShadow);
+}
+
+function drawBrickWall(ctx, x, y, cols, rows) {
+  const width = 11;
+  const height = 6;
+  for (let row = 0; row < rows; row += 1) {
+    const offset = (row % 2) * 5;
+    for (let col = 0; col < cols; col += 1) {
+      drawBrick(ctx, x + col * width - offset, y - row * height, width, height);
+    }
+  }
+}
+
+function drawWallBricks(ctx) {
+  drawBrickWall(ctx, 4, 80, 6, 14);
+  drawBrickWall(ctx, 294, 80, 6, 14);
+  drawBrickWall(ctx, 72, 14, 20, 2);
+  drawBrickWall(ctx, 74, 126, 3, 2);
+  drawBrickWall(ctx, 255, 126, 3, 2);
+}
+
 function drawWallShelf(ctx, x, y) {
   const w = 62;
   const h = 36;
@@ -546,6 +578,11 @@ function drawSign(ctx) {
 function drawForeground(ctx) {
   fillRect(ctx, 0, SCENE.height - 8, SCENE.width, 8, '#160d0b');
   fillRect(ctx, 0, SCENE.height - 8, SCENE.width, 1, PALETTE.wood0);
+  drawBrickWall(ctx, 0, 470, 6, 5);
+  drawBrickWall(ctx, 294, 470, 6, 5);
+  drawBrickWall(ctx, 74, 478, 4, 3);
+  drawBrickWall(ctx, 250, 478, 4, 3);
+  drawBrickWall(ctx, 0, 474, 33, 1);
   drawCat(ctx, 20, 438);
   drawPlant(ctx, 314, 414);
   drawIngotStack(ctx, 52, 466, 3);
