@@ -126,6 +126,10 @@ export function ditherRect(ctx, x, y, w, h, color, density, rng) {
 
 const textCache = new Map();
 
+export function clearTextCache() {
+  textCache.clear();
+}
+
 export function drawPixelText(ctx, text, x, y, opts = {}) {
   const {
     size = 12,
