@@ -1,4 +1,5 @@
 audio-src/
+声音/
 node_modules/
 __pycache__/
 *.pyc

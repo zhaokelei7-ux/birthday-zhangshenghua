@@ -21,13 +21,13 @@ js/geometry.js        扇区几何与姓名坐标（纯函数）
 js/hit.js             画布坐标 → 扇区（纯函数）
 js/state.js           点亮/播放状态机（纯函数）
 js/storage.js         localStorage 读写
-js/audio.js           语音播放控制（当前 manifest 为空，走直接点亮路径）
+js/audio.js           语音播放、进度与结束回调
 js/scene.js           像素金店与三层金蛋糕绘制、特效
 js/pixel.js           调色板、种子随机、像素绘图
 js/finale.js          金币雨 + 像素烟花
 js/app.js             页面渲染与事件
 data/people.json      28 人名单与祝福
-data/audio-manifest.json  音频清单（当前为 {}）
+data/audio-manifest.json  音频清单（当前 19/28）
 scripts/              音频转码、资源校验、截图与端到端检查
 tests/                Node / Python 测试
 docs/                 设计文档与实施计划
@@ -49,18 +49,29 @@ docs/                 设计文档与实施计划
 
 寿星章圣花不在名单里；当前名单中章圣花原来的超越队位置由周美琪补上。
 
-## 补录音（之后要做）
+## 补录音与转写
 
-1. 每人录一段，安静环境，先说「章圣花，生日快乐！」，2–15 秒。
-2. 文件按姓名命名，例如 `宋书涵.m4a`，放进 `audio-src/`。
-3. 安装并运行：
+1. 每人录一段，安静环境，2–15 秒（长一点也没关系）。
+2. 文件按姓名命名，例如 `宋书涵.m4a`，放进 `audio-src/`；`叶志睿` 这类文件名会按 `people.json` 的姓名匹配。
+3. 转码并生成 manifest：
 
 ```bash
 /d/miniconda/envs/finpy/python.exe -m pip install imageio-ffmpeg
 /d/miniconda/envs/finpy/python.exe scripts/convert_audio.py
 ```
 
-脚本会转成 `audio/p01.mp3` … `audio/p28.mp3`（单声道 16kHz 64kbps、响度归一化），生成 `data/audio-manifest.json`，并打印缺失名单。页面检测到 manifest 后会自动变成「先播放语音、播完点亮」的流程，不需要改代码。
+脚本会转成 `audio/p01.mp3` …（单声道 16kHz 64kbps、响度归一化），生成 `data/audio-manifest.json`，并打印缺失名单。页面检测到 manifest 后会自动变成「先播放语音、播完点亮」的流程，不需要改代码。
+
+当前已加入 19 段录音；姚蓬杰、张慧峰、冯伟、周美琪、邓可、唐文瀚、黄崇珂、彭文、高大保还没有录音，这几个人点击后只显示文字祝福，不播放。
+
+4. 批量转写录音文字（可选）：
+
+```bash
+/d/miniconda/envs/finpy/python.exe -m pip install faster-whisper zhconv
+/d/miniconda/envs/finpy/python.exe scripts/transcribe_audio.py
+```
+
+结果写到 `data/transcripts.json`；校对后把文字写回 `data/people.json` 的 `blessing` 字段。没有录音的人仍然可以直接点亮并显示原有文字祝福。
 
 ## 校验与测试
 

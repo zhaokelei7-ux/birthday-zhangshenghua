@@ -350,9 +350,23 @@ main {
   line-height: 1.9;
 }
 
+.card-bar-track {
+  height: 4px;
+  margin-top: 2px;
+  overflow: hidden;
+  background: #3a2c23;
+}
+
+.card-bar-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #ffb347, var(--gold));
+  transition: width 0.2s linear;
+}
+
 .card-status {
   min-height: 18px;
-  margin: 0;
+  margin: 8px 0 0;
   color: var(--ink-dim);
   font-family: var(--font-body);
   font-size: 12px;

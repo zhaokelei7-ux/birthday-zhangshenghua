@@ -36,10 +36,10 @@ test('数组顺序为外圈 20、志工 7、班主任 1', () => {
   assert.deepEqual([...new Set(people.slice(0, 20).map((p) => p.team))], TEAMS);
 });
 
-test('祝福文案 8–300 字且提到章圣花', () => {
+test('祝福文案 8–300 字且提到圣花', () => {
   for (const person of people) {
     const text = person.blessing.trim();
     assert.ok(text.length >= 8 && text.length <= 300, `${person.name} 长度 ${text.length}`);
-    assert.ok(text.includes('章圣花'), `${person.name} 未提到寿星`);
+    assert.ok(text.includes('圣花') || text.includes('花姐'), `${person.name} 未提到寿星`);
   }
 });

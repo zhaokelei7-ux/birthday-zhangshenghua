@@ -23,6 +23,7 @@ const els = {
   cardKicker: document.querySelector('#card-kicker'),
   cardTitle: document.querySelector('#card-title'),
   cardBlessing: document.querySelector('#card-blessing'),
+  cardBar: document.querySelector('#card-bar'),
   cardStatus: document.querySelector('#card-status'),
   cardReplay: document.querySelector('#card-replay'),
   finale: document.querySelector('#finale'),
@@ -43,6 +44,7 @@ let baseCtx = null;
 let fxCtx = null;
 let focusName = null;
 let activeName = null;
+let activeView = 'blessing';
 let lastFocus = null;
 let finaleReturnFocus = null;
 let lastFrame = 0;
@@ -82,6 +84,8 @@ async function init() {
     player = createPlayer({
       onEnded: handleAudioEnded,
       onError: handleAudioError,
+      onProgress: handleProgress,
+      onDuration: handleDuration,
     });
 
     baseCtx = els.base.getContext('2d');
@@ -220,6 +224,7 @@ function handleAudioError() {
 
 function openCard(entry, view) {
   activeName = entry.name;
+  activeView = view;
   const groupName = entry.group === 'classmate' ? entry.team : GROUP_LABEL[entry.group];
   els.card.hidden = false;
   els.cardKicker.textContent = view === 'playing' ? '正在收听' : '来自';
@@ -227,7 +232,8 @@ function openCard(entry, view) {
   els.cardBlessing.textContent = view === 'playing'
     ? '请听 TA 对你说的话…'
     : entry.blessing;
-  els.cardStatus.textContent = view === 'playing' ? '正在播放…' : '这份祝福已点亮';
+  els.cardStatus.textContent = view === 'playing' ? '正在播放 0″' : '这份祝福已点亮';
+  els.cardBar.style.width = view === 'playing' ? '0%' : '100%';
   els.cardReplay.hidden = view !== 'blessing' || !manifest[entry.name];
   els.cardClose.focus({ preventScroll: true });
 }
@@ -259,6 +265,22 @@ function replay() {
   openCard(entry, 'playing');
   player.play(audio.file, { durationHint: audio.duration });
   render();
+}
+
+function handleProgress(current, duration) {
+  if (activeView !== 'playing' || els.card.hidden || !duration) return;
+  const ratio = Math.max(0, Math.min(1, current / duration));
+  els.cardBar.style.width = `${(ratio * 100).toFixed(1)}%`;
+  els.cardStatus.textContent = `正在播放 ${formatTime(current)} / ${formatTime(duration)}`;
+}
+
+function handleDuration(duration) {
+  if (activeView !== 'playing' || els.card.hidden) return;
+  els.cardStatus.textContent = `正在播放 0″ / ${formatTime(duration)}`;
+}
+
+function formatTime(seconds) {
+  return `${Math.max(0, Math.round(seconds))}″`;
 }
 
 function render() {
